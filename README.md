@@ -56,7 +56,7 @@ In Claude, you can also install pstack as a plugin from this repo's marketplace.
 
 In claude.ai and Cowork, add `netbrah/pstack` as a plugin marketplace from the plugins settings, then install `pstack`.
 
-The [Claude Code adapter](./docs/harness/claude-code.md) maps pstack's Cursor names to Claude's tools, models and paths.
+The [Claude Code adapter](./docs/harness/claude-code.md) maps pstack's Cursor names to Claude's tools, models and paths. In Cowork, the [Cowork adapter](./docs/harness/claude-cowork.md) lists what differs from Claude Code, such as the shell tool, background subagents and the model rule. Plugins do not run in Chat.
 
 ## Skills
 

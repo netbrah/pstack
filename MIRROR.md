@@ -1,6 +1,6 @@
 # Syncing this mirror
 
-This repo mirrors [`cursor/plugins/pstack`](https://github.com/cursor/plugins/tree/main/pstack) and adds its own edits: the top of `README.md`, harness-neutral rewrites in some skills, and the Claude plugin manifests in `.claude-plugin/`.
+This repo mirrors [`cursor/plugins/pstack`](https://github.com/cursor/plugins/tree/main/pstack) and adds its own edits: the top of `README.md`, harness-neutral rewrites in some skills, the Claude plugin manifests in `.claude-plugin/`, and the Cowork adapter `docs/harness/claude-cowork.md`.
 
 Two branches keep those edits safe:
 
