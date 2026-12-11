@@ -47,6 +47,17 @@ agy plugin install https://github.com/backnotprop/pstack
 
 The [Antigravity adapter](./docs/harness/antigravity.md) maps pstack's Cursor names to Antigravity's tools, models and paths.
 
+In Claude, you can also install pstack as a plugin from this repo's marketplace. Then you type skills as `/pstack:<name>`. In Claude Code:
+
+```
+/plugin marketplace add netbrah/pstack
+/plugin install pstack@pstack
+```
+
+In claude.ai and Cowork, add `netbrah/pstack` as a plugin marketplace from the plugins settings, then install `pstack`.
+
+The [Claude Code adapter](./docs/harness/claude-code.md) maps pstack's Cursor names to Claude's tools, models and paths.
+
 ## Skills
 
 Cursor's original README is [further down this page](#pstack).

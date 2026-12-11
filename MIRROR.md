@@ -1,6 +1,6 @@
 # Syncing this mirror
 
-This repo mirrors [`cursor/plugins/pstack`](https://github.com/cursor/plugins/tree/main/pstack) and adds its own edits: the top of `README.md` and harness-neutral rewrites in some skills.
+This repo mirrors [`cursor/plugins/pstack`](https://github.com/cursor/plugins/tree/main/pstack) and adds its own edits: the top of `README.md`, harness-neutral rewrites in some skills, and the Claude plugin manifests in `.claude-plugin/`.
 
 Two branches keep those edits safe:
 
@@ -50,9 +50,15 @@ Never copy Cursor's files onto `main` directly. That erases the edits.
    python3 mirror-assets/codex-policy.py
    ```
 
-4. Add a row to the top of `SYNC-LOG.md` with the date, the upstream version, and the result. Add one also when nothing changed upstream.
+4. Set `version` in `.claude-plugin/plugin.json` to the `version` in the root `plugin.json`. Claude installs an update only when that number changes. Then check both Claude manifests:
 
-5. Push both branches:
+   ```bash
+   npx -y @anthropic-ai/claude-code plugin validate .
+   ```
+
+5. Add a row to the top of `SYNC-LOG.md` with the date, the upstream version, and the result. Add one also when nothing changed upstream.
+
+6. Push both branches:
 
    ```bash
    git push origin main upstream
