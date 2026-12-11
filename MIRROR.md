@@ -1,6 +1,6 @@
 # Syncing this mirror
 
-This repo mirrors [`cursor/plugins/pstack`](https://github.com/cursor/plugins/tree/main/pstack) and adds its own edits: the top of `README.md`, harness-neutral rewrites in some skills, the Claude plugin manifests in `.claude-plugin/`, and the adapters `docs/harness/claude-cowork.md` and `docs/harness/codex.md`.
+This repo mirrors [`cursor/plugins/pstack`](https://github.com/cursor/plugins/tree/main/pstack) and adds its own edits: the top of `README.md`, harness-neutral rewrites in some skills, the Claude plugin manifests in `.claude-plugin/`, the adapters `docs/harness/claude-cowork.md` and `docs/harness/codex.md`, and the platform pages in `docs/platforms/`.
 
 Two branches keep those edits safe:
 
@@ -59,6 +59,8 @@ Never copy Cursor's files onto `main` directly. That erases the edits.
    ```
 
    Codex installs from the root `plugin.json` and `.claude-plugin/marketplace.json`, so it needs no manifest of its own.
+
+   [`docs/platforms/packaging.md`](docs/platforms/packaging.md) lists every packaging file and which harness reads it. When a change touches one of those files or an adapter, update the page for that provider in `docs/platforms/`.
 
 5. Add a row to the top of `SYNC-LOG.md` with the date, the upstream version, and the result. Add one also when nothing changed upstream.
 
