@@ -58,6 +58,15 @@ In claude.ai and Cowork, add `netbrah/pstack` as a plugin marketplace from the p
 
 The [Claude Code adapter](./docs/harness/claude-code.md) maps pstack's Cursor names to Claude's tools, models and paths. In Cowork, the [Cowork adapter](./docs/harness/claude-cowork.md) lists what differs from Claude Code, such as the shell tool, background subagents and the model rule. Plugins do not run in Chat.
 
+In Codex, you can also install pstack as a plugin. Then you type skills as `$pstack:<name>`:
+
+```bash
+codex plugin marketplace add netbrah/pstack
+codex plugin add pstack@pstack
+```
+
+The [Codex adapter](./docs/harness/codex.md) maps pstack's Cursor names to Codex's tools, models and paths. The Codex IDE extension does not load plugins, so use the `skills` CLI there.
+
 ## Skills
 
 Cursor's original README is [further down this page](#pstack).

@@ -1,6 +1,6 @@
 # Syncing this mirror
 
-This repo mirrors [`cursor/plugins/pstack`](https://github.com/cursor/plugins/tree/main/pstack) and adds its own edits: the top of `README.md`, harness-neutral rewrites in some skills, the Claude plugin manifests in `.claude-plugin/`, and the Cowork adapter `docs/harness/claude-cowork.md`.
+This repo mirrors [`cursor/plugins/pstack`](https://github.com/cursor/plugins/tree/main/pstack) and adds its own edits: the top of `README.md`, harness-neutral rewrites in some skills, the Claude plugin manifests in `.claude-plugin/`, and the adapters `docs/harness/claude-cowork.md` and `docs/harness/codex.md`.
 
 Two branches keep those edits safe:
 
@@ -44,6 +44,8 @@ Never copy Cursor's files onto `main` directly. That erases the edits.
 
    Rewrite any new hits the same way as the existing edits. The Harness section in `skills/poteto-mode/SKILL.md` lists the mappings.
 
+   Cursor keeps a row in `docs/harness/claude-code.md` for every Cursor name that a skill uses. When that file gains or changes a row, change the same row in `docs/harness/codex.md`.
+
    Then give Codex the explicit-only mark. Codex ignores `disable-model-invocation: true` and reads `agents/openai.yaml` instead, so this script writes that file for each marked skill and removes the ones it wrote for skills that lost the mark:
 
    ```bash
@@ -55,6 +57,8 @@ Never copy Cursor's files onto `main` directly. That erases the edits.
    ```bash
    npx -y @anthropic-ai/claude-code plugin validate .
    ```
+
+   Codex installs from the root `plugin.json` and `.claude-plugin/marketplace.json`, so it needs no manifest of its own.
 
 5. Add a row to the top of `SYNC-LOG.md` with the date, the upstream version, and the result. Add one also when nothing changed upstream.
 
