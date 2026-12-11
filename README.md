@@ -65,7 +65,7 @@ codex plugin marketplace add netbrah/pstack
 codex plugin add pstack@pstack
 ```
 
-The first command also adds a `pstack` source to the Plugins Directory of the ChatGPT desktop app. Restart the app, then install pstack from that source.
+To update, run `codex plugin marketplace upgrade pstack`. The ChatGPT desktop app reads the same marketplace. Restart the app, then find pstack under the `pstack` source in its Plugins Directory.
 
 The [Codex adapter](./docs/harness/codex.md) maps pstack's Cursor names to Codex's tools, models and paths. The Codex IDE extension does not load plugins, so use the `skills` CLI there.
 
