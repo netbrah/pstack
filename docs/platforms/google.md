@@ -2,7 +2,7 @@
 
 Read [the blueprint](./README.md) first for the words and the basis labels.
 
-Checked on 2026-12-11 against this repository only. Nothing on this page was run here. Every `repo` line comes from [`docs/harness/antigravity.md`](../harness/antigravity.md), which a contributor added on 2026-12-05.
+Checked on 2026-12-12 against this repository only. Nothing on this page was run here. Every `repo` line comes from [`docs/harness/antigravity.md`](../harness/antigravity.md), which a contributor added on 2026-12-05.
 
 ## Surfaces
 
@@ -57,6 +57,7 @@ The adapter is [`docs/harness/antigravity.md`](../harness/antigravity.md). Two f
 - How does Antigravity treat `disable-model-invocation`? Codex needed a second file for it.
 - How does an installed plugin update?
 - Does a plugin install carry `docs/`, so that the adapter is on disk?
+- This repository has a `.agents/plugins/` folder, which holds Codex's marketplace file. Antigravity looks for workspace plugins in a folder of that name (repo). What does Antigravity do when this repository is the workspace?
 
 ## Sources
 

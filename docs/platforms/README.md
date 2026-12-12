@@ -12,7 +12,7 @@ These pages are for maintainers. An agent that runs a pstack skill reads an adap
 | [Anthropic](./anthropic.md) | Claude Code, the Claude desktop app, and claude.ai. |
 | [OpenAI](./openai.md) | Codex and ChatGPT, with every Codex-native option, taken or not. |
 | [Google](./google.md) | Antigravity. |
-| [xAI](./xai.md) | Grok Build. No adapter yet. The first probe and the plan. |
+| [xAI](./xai.md) | Grok Build. A marketplace file, and no adapter yet. The first probe and the plan. |
 
 Pi and OpenCode have no page. They take the `skills` CLI channel only, and their mappings sit in the Harness section of [`skills/poteto-mode/SKILL.md`](../../skills/poteto-mode/SKILL.md).
 
@@ -44,7 +44,7 @@ The providers use different words for one thing, and sometimes one word for diff
 | Directory | A public catalog that a provider hosts. | |
 | Standalone skills | Skill folders that the `skills` CLI copies into a harness, with no plugin. | |
 | Adapter | A page in `docs/harness/` that maps the Cursor names in pstack skills to one harness. | |
-| Client extension | Provider-only data in the portable manifest, under `extensions.<namespace>`. | "Overlay" for the older file `.codex-plugin/plugin.json`. |
+| Client extension | Provider-only data in the portable manifest, under `extensions.<namespace>`. | Codex also reads it from a file of its own, `.codex-plugin/plugin.json`. These pages call that file the metadata file. |
 
 ## Five questions place any setup
 
@@ -65,12 +65,13 @@ Each cell has its basis on the provider's page.
 | Harness | Cursor's agent | Claude Code | Codex | Antigravity | Grok Build |
 | Surfaces | Cursor | Terminal, desktop app, claude.ai | Codex CLI, ChatGPT desktop app, IDE extension | Antigravity CLI, App, IDE | `grok` terminal app |
 | Marketplace file it reads | `.cursor-plugin/marketplace.json` | `.claude-plugin/marketplace.json` | `.agents/plugins/marketplace.json`, then `.claude-plugin/marketplace.json` | None | `.grok-plugin/marketplace.json`, then `.claude-plugin/marketplace.json` |
-| Manifest it reads | `.cursor-plugin/plugin.json` | `.claude-plugin/plugin.json` | Root `plugin.json` | Root `plugin.json` | Root `plugin.json` |
+| Marketplace file pstack ships | None. Cursor's own repository lists pstack. | `.claude-plugin/marketplace.json` | `.agents/plugins/marketplace.json` | None | `.grok-plugin/marketplace.json` |
+| Manifest it reads | `.cursor-plugin/plugin.json` | `.claude-plugin/plugin.json` | Root `plugin.json`, with `.codex-plugin/plugin.json` on top | Root `plugin.json` | Root `plugin.json` |
 | Loads from pstack | Everything | Skills, both subagents | Skills | Skills, one subagent | Skills, both subagents |
 | A skill is typed as | `/name` | `/pstack:name` | `$pstack:name` | `/pstack:name` | `/name` |
 | Explicit-only skills | Frontmatter | Frontmatter | `agents/openai.yaml` | Not checked | Frontmatter |
 | Adapter | Not needed | `claude-code.md`, `claude-cowork.md` | `codex.md` | `antigravity.md` | None yet |
-| State | Native | Installs and loads. No live turn yet. | Installs and loads. No live turn yet. | Contributed. Not re-run. | Installs today. No adapter. |
+| State | Native | Installs and loads. No live turn yet. | Installs and loads. No live turn yet. | Contributed. Not re-run. | Installs and loads. No adapter. |
 
 ## Official sources at a glance
 
@@ -102,16 +103,15 @@ pstack skills speak in Cursor's names. This table shows a few of them, to make t
 ## Open across providers
 
 - No check guards the adapters. Cursor's generator fails its build when a skill uses a Cursor name that its Claude Code adapter lacks. The same check passed by hand on `codex.md` and `antigravity.md`. It is not in this repository.
-- A skill reaches an adapter only through poteto-mode. Cursor's generated Claude Code tree adds a pointer line to every skill that uses Cursor names. This mirror ships the skills as they are.
-- The marketplace entry uses the source `./`. Claude Code and Codex install from it. Grok Build rejects it. A URL source installed in all three. See [one entry for three harnesses](./packaging.md#one-entry-for-three-harnesses).
-- A change that only this mirror makes reaches a Claude Code install only at the next version, and Cursor sets the version. See [how an install picks up a change](./packaging.md#how-an-install-picks-up-a-change).
-- The checks behind these pages stop at install and load. No page records a live pstack turn in Claude Code, Codex, Antigravity, or Grok Build.
+- A skill reaches an adapter only through poteto-mode, whose Harness section points to every adapter. Cursor's generated Claude Code tree adds a pointer line to every skill that uses Cursor names. This mirror ships the skills as they are.
+- Five mirror files repeat the plugin's name, and four of them repeat its description: the three marketplace files, the Claude manifest, and the Codex metadata file. A sync keeps them in step by hand, and so does the mirror revision in the Claude version. `mirror-assets/packaging-check.py` fails when one of them is off. Nothing runs that script by itself, because the repository has no CI.
+- The checks behind these pages stop at install and load. No page records a live pstack turn in Claude Code, Codex, Antigravity, or Grok Build, or a look at a desktop app.
 
 ## Add a provider
 
 1. Find the official sources: the harness's repository, its documentation, and its CLI package. Record them on a new provider page before anything else.
 2. Set a throwaway home directory, then install the CLI. Some installers write to the home directory. A probe writes nothing outside its own folders, and it passes settings in the environment of one command, not in a global file.
-3. Probe the plugin channel. Validate the repository, add it as a marketplace, install the plugin, and list what loaded. Count the skills and the subagents. Check that explicit-only skills stay out of the model's list.
+3. Probe the plugin channel. Validate the repository, add it as a marketplace, install the plugin, and list what loaded. Count the skills and the subagents. Check that explicit-only skills stay out of the model's list. When the harness refuses a file that another harness reads, give it a file of its own, as [Grok Build has](./packaging.md#one-marketplace-file-for-each-harness).
 4. Probe the `skills` CLI channel. Note where the skill folders land.
 5. Collect the runtime names: the subagent tool and its fields, the question tool, the todo tool, the rules file, the model names, and where transcripts live.
 6. Write `docs/harness/<harness>.md` with the rows of [`docs/harness/claude-code.md`](../harness/claude-code.md). Check that every Cursor name that a skill uses has a row.

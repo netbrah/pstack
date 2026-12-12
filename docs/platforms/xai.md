@@ -2,7 +2,7 @@
 
 Read [the blueprint](./README.md) first for the words and the basis labels.
 
-Checked on 2026-12-11 with Grok Build 1.0.106 in a throwaway home directory, with no login, and against its user guide in [xai-org/grok-build](https://github.com/xai-org/grok-build) at commit `2bdd1d6`. A few tool names were read in its source at the same commit. pstack has no adapter for Grok Build. This page holds the first probe and the plan.
+Checked on 2026-12-12 with Grok Build 1.0.106 in a throwaway home directory, with no login, and against its user guide in [xai-org/grok-build](https://github.com/xai-org/grok-build) at commit `2bdd1d6`. A few tool names were read in its source at the same commit. pstack has a marketplace file for Grok Build and no adapter yet. This page holds the first probe, the marketplace file, and the plan.
 
 ## Names
 
@@ -24,6 +24,8 @@ Grok Build's guide says "vendor" for another provider, and "vendor surface" for 
 
 ## What the first probe showed
 
+The probe ran before this repository had a file for Grok Build.
+
 | Step | Result | Basis |
 | --- | --- | --- |
 | `grok plugin validate` on this repository | Valid: `pstack`, `0.15.51`, one skills folder, one agents folder. | ran |
@@ -36,16 +38,29 @@ Grok Build's guide says "vendor" for another provider, and "vendor surface" for 
 | The same with a copy of the plugin in a subfolder, and the entry's source set to that folder | Added and installed, with the same 60 skills and two subagents. | ran |
 | `npx skills add ... --agent grok` | Wrote `.grok/skills/<name>/`. In a folder that Grok Build does not trust yet, `grok inspect` listed no project skills. | ran |
 
-So pstack installs in Grok Build today, with one command and no change to this repository. Only the marketplace route fails. See [one entry for three harnesses](./packaging.md#one-entry-for-three-harnesses).
+So pstack installed in Grok Build with one command and no change to this repository. Only the marketplace route failed. [The marketplace file](#the-marketplace-file) fixed that.
 
 An install lands in `~/.grok/installed-plugins/pstack-<hash>/` and holds the whole repository, `docs/` included (ran). Grok Build listed a marketplace from a local folder under the folder's name, not under the `name` in the file (ran).
+
+## The marketplace file
+
+[`.grok-plugin/marketplace.json`](../../.grok-plugin/marketplace.json) names the marketplace `pstack` and lists one plugin, `pstack`. Its entry points to this repository by URL, because Grok Build rejects a plugin at the marketplace root. [Packaging](./packaging.md#one-marketplace-file-for-each-harness) has the tests and the costs of that source.
+
+| Step | Result | Basis |
+| --- | --- | --- |
+| `grok plugin marketplace add netbrah/pstack --git-ref <branch>`, on the branch that adds the file | Added, with one plugin. The same command was refused before the file existed. | ran |
+| `grok plugin install pstack --trust` after that | Installed 60 skills and both subagents. The plugin came from the default branch, not from `<branch>`. | ran |
+| `grok plugin install netbrah/pstack@<branch> --trust` | Installed the branch itself, with no marketplace. | ran |
+
+The entry uses field names from xAI's official marketplace: `name`, `description`, `category`, `source`, and `homepage` (docs). Its category is `development`, the one that marketplace uses most (docs). The entry pins no commit, because a file cannot name the commit that holds it.
 
 ## What Grok Build reads and loads
 
 | Part of pstack | What Grok Build does with it | Basis |
 | --- | --- | --- |
 | Root `plugin.json` | Reads it as the manifest. Without it, Grok Build falls back to `.grok-plugin/plugin.json`, `.claude-plugin/plugin.json`, then `.cursor-plugin/plugin.json`. | ran |
-| `.claude-plugin/marketplace.json` | Reads it after `.grok-plugin/marketplace.json`. It rejects the entry, because the source is `./`. | docs, ran |
+| `.grok-plugin/marketplace.json` | Reads it as the marketplace `pstack`. | ran |
+| `.claude-plugin/marketplace.json` | Skips it, because its own file comes first. Before that file existed, Grok Build read this one and rejected the entry, because the source is `./`. | docs, ran |
 | `skills/` | Loads all 60. A plugin skill shows as `/<name>`, and as `/pstack:<name>` when the name is ambiguous. | ran, docs |
 | `agents/` | Registers both subagents as `pstack:<name>`. | ran |
 | `disable-model-invocation` in `SKILL.md` | Honors it, so Grok Build needs no second file as Codex does. | docs |
@@ -89,11 +104,15 @@ One limit already stands out. Only the top-level session can spawn, so a subagen
 
 Not collected yet: the list of model names, and which tool set a session gets. The source holds three tool sets, named `grok_build`, `codex`, and `opencode` (source). Nobody has checked when Grok Build uses each.
 
+## Done
+
+- [`.grok-plugin/marketplace.json`](../../.grok-plugin/marketplace.json), so that Grok Build accepts this repository as a marketplace.
+
 ## Plan
 
-In order. Each step is open.
+In order. Step 1 is done, and every other step is open.
 
-1. **Choose the marketplace route.** A URL source in the shared entry, a Grok-only `.grok-plugin/marketplace.json`, a generated copy in a subfolder, or the direct install alone. [Packaging](./packaging.md#one-entry-for-three-harnesses) has the tests and the costs.
+1. **Choose the marketplace route.** Done. The route is a file of Grok Build's own with a URL source. The other routes were a URL source in the Claude file, a generated copy in a subfolder, and the direct install alone.
 2. **Write `docs/harness/grok-build.md`.** Use the rows of the Claude Code adapter. Start from the table above. Collect the missing names from the source, which is public as Codex's is, and check them in a live session.
 3. **Name Grok Build in the Harness section of poteto-mode.** The subagent, question, transcript, skill-folder, and model-settings lines each list harnesses, and none lists Grok Build. The skill-folder lines in `automate-me` and `create-verification-skill` name no Grok folder either. Grok Build also reads `.agents/skills/`, so those lines may already be enough.
 4. **Check `agents/poteto-agent.md`.** Its `model:` line holds a Cursor slug. Antigravity skips the file for that reason. Grok Build registered it, and nobody has spawned it.
@@ -101,6 +120,7 @@ In order. Each step is open.
 6. **Pick a home for the model rule.** `~/.grok/rules/` loads in every project, as `~/.claude/rules/` does in Claude Code. Today `setup-pstack` would write `~/.agents/pstack-models.md`.
 7. **Run a live turn.** It needs a login.
 8. **Add the install line to `README.md`.** Only after the adapter exists, so that "supported" stays true.
+9. **Consider a `plugin-index.json`.** Beside the marketplace file, it lets Grok Build's marketplace browser show a plugin's skills and subagents before an install (docs). xAI's official marketplace has one (docs).
 
 ## Sources
 

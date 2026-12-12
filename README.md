@@ -54,7 +54,7 @@ In Claude, you can also install pstack as a plugin from this repo's marketplace.
 /plugin install pstack@pstack
 ```
 
-To update, run `claude plugin marketplace update pstack`, then `claude plugin update pstack@pstack`. Claude Code installs an update only when pstack's version changes.
+To update, run `claude plugin marketplace update pstack`, then `claude plugin update pstack@pstack`. Claude Code installs an update only when pstack's version changes, so this mirror adds its own revision to Cursor's version, such as `0.15.51+mirror.1`.
 
 In claude.ai and Cowork, add `netbrah/pstack` as a plugin marketplace from the plugins settings, then install `pstack`.
 

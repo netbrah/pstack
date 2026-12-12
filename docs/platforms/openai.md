@@ -2,7 +2,7 @@
 
 Read [the blueprint](./README.md) first for the words and the basis labels.
 
-Checked on 2026-12-11 with Codex CLI 0.177.1 in a throwaway `CODEX_HOME`, and with openai/codex read at commits `17d448d` and `68a2a73`. No signed-in session was available, so no line here covers a live model turn.
+Checked on 2026-12-12 with Codex CLI 0.177.1 in a throwaway `CODEX_HOME`, and with openai/codex read at commits `17d448d`, `68a2a73`, and `90404df`. No signed-in session was available, so no line here covers a live model turn. Nothing was run in the desktop app.
 
 ## Surfaces
 
@@ -31,14 +31,35 @@ The plugin lands in `~/.codex/plugins/cache/pstack/pstack/<version>/`, and the v
 
 | Part of pstack | What Codex does with it | Basis |
 | --- | --- | --- |
-| `.claude-plugin/marketplace.json` | Reads it as the marketplace `pstack`. The entry has no policy, so Codex applies its defaults, `AVAILABLE` and `ON_INSTALL`. | ran |
+| `.agents/plugins/marketplace.json` | Reads it as the marketplace `pstack`, with a title, a policy, and a category. | ran |
+| `.claude-plugin/marketplace.json` | Skips it, because the native file comes first. | source |
 | Root `plugin.json` | Reads it as the manifest, and takes skills from `./skills`. | ran, source |
+| `.codex-plugin/plugin.json` | Applies its `interface` block and its onboarding skill on top of the root manifest. | ran, source |
 | `skills/` | Loads all 60 as `pstack:<name>`. | ran |
 | `skills/<name>/agents/openai.yaml` | Keeps the 59 marked skills out of the model's skill list. The user still runs them by name. | ran |
 | `disable-model-invocation` in `SKILL.md` | Ignores it. | repo |
 | `agents/` | Ignores it. Codex takes subagent types only from its own `agents` folders. See [custom agents](#custom-agents). | ran, docs |
 | `.claude-plugin/plugin.json`, `.cursor-plugin/plugin.json` | Skips them, because the root manifest wins. | source |
 | `docs/`, `README.md` | Copies them with the plugin, so the adapter is on disk. | ran |
+
+## What Codex shows
+
+`codex app-server` is the interface that Codex gives its client applications. Its `plugin/list` and `plugin/read` calls returned these values before and after the native files (ran).
+
+| Field | Before | Now |
+| --- | --- | --- |
+| Marketplace title | None | `pstack` |
+| Category | `development`, from the Claude marketplace entry | `Developer Tools` |
+| Short description | The full description | "rigorous agent workflows you can parallelize with confidence" |
+| Long description | The description in the root manifest | The same text |
+| Developer | Lauren Tan, from `author` in the root manifest | The same name |
+| Website | Cursor's repository, from `homepage` in the root manifest | This repository |
+| Logo | None | `assets/logo.png` |
+| Onboarding skill | None | `pstack:setup-pstack` |
+| Policy | `AVAILABLE` and `ON_INSTALL`, by default | The same, stated in the file |
+| Skills | 60, with 59 kept out of the model's list | The same |
+
+The terminal UI shows the short description in a list row and cuts off a long one (source). It does not show the logo (source). Nobody has looked at the result in the desktop app.
 
 ## Runtime
 
@@ -54,17 +75,69 @@ The adapter is [`docs/harness/codex.md`](../harness/codex.md). Four facts shape 
 - [`docs/harness/codex.md`](../harness/codex.md), with a pointer from the Harness section of poteto-mode.
 - `skills/<name>/agents/openai.yaml` for each explicit-only skill, written by `mirror-assets/codex-policy.py`.
 - The install and update lines in `README.md`.
-- No Codex manifest. The marketplace file and the root manifest above already serve Codex.
+- [`.agents/plugins/marketplace.json`](../../.agents/plugins/marketplace.json), the native marketplace file.
+- [`.codex-plugin/plugin.json`](../../.codex-plugin/plugin.json), with the presentation metadata and the onboarding skill.
+
+## The native files
+
+### The marketplace file
+
+Codex looks for `.agents/plugins/marketplace.json` before the Claude file (source). OpenAI's own specification of the file asks every entry for a policy and a category (docs).
+
+| Part | Value | Why |
+| --- | --- | --- |
+| `name` | `pstack` | The same as in the Claude file, so the plugin stays `pstack@pstack`. |
+| `interface.displayName` | `pstack` | The marketplace title. |
+| `source` | `{"source": "local", "path": "./"}` | Codex resolves `./` to the marketplace root (source). A branch and a local checkout each installed their own copy (ran). |
+| `policy` | `AVAILABLE` and `ON_INSTALL` | The defaults that Codex applied before (ran). |
+| `category` | `Developer Tools` | OpenAI's curated marketplace files 27 of its 65 plugins under that name (docs). A category in a marketplace entry wins over the one in a manifest (source). |
+
+An install that was made through the Claude file moved to this file on `codex plugin marketplace upgrade pstack`. It stayed installed and enabled (ran).
+
+Codex no longer reads the Claude file, so a mistake in the native file breaks the Codex install. Codex has no command that validates a plugin. After a change to this file, [install the branch](./packaging.md#install-a-branch) once.
+
+### The metadata file
+
+OpenAI-only fields can live in two places. This mirror uses the second.
+
+| Place | For it | Against it |
+| --- | --- | --- |
+| `extensions.com.openai` in the root `plugin.json` | OpenAI's guide names it as the home for these fields. With a root manifest, a plugin hook works only from there (source). | The root manifest is Cursor's file, so every sync merges around the block. Claude Code's and Grok Build's validators passed with the block in place (ran). Antigravity is untested. |
+| `.codex-plugin/plugin.json` | The mirror owns the file, so no sync touches it. Every plugin folder in OpenAI's curated repository uses this file as its manifest (docs). | OpenAI's guide calls it a compatibility fallback. |
+
+Codex does not merge the two. When the inline block exists, Codex ignores the file (ran).
+
+From the file, Codex takes the `interface` block, the apps, and the onboarding skill, and nothing else (source). Its `interface` block replaces the whole one that Codex builds from the root manifest (source). So the file restates what the root manifest already says:
+
+| Field | Value | Why |
+| --- | --- | --- |
+| `displayName` | `pstack` | The plugin name. |
+| `shortDescription` | The last sentence of `description` in the root manifest. | A list row shows this field. |
+| `longDescription` | `description` in the root manifest, word for word. | Codex would otherwise drop it from the `interface` block. |
+| `developerName` | `author.name` in the root manifest. | The same. |
+| `category` | `Developer Tools` | The value in the marketplace entry. |
+| `websiteURL` | This repository. | Its README has the Codex install lines and links the adapter. Before, Codex took Cursor's repository from `homepage`. |
+| `logo` | `./assets/logo.png` | The logo that Cursor's manifest already names. |
+
+When a sync changes `description` or `author` in the root manifest, change the copies in this file. [`MIRROR.md`](../../MIRROR.md) has the step.
+
+### The onboarding skill
+
+OpenAI's guide lets a plugin name one skill that runs when the user starts setup after install (docs). The metadata file names `setup-pstack`, under `extensions["com.openai"].onboardingSkill`. A top-level `onboardingSkill` in that file did nothing (ran).
+
+- **Why this skill.** The first step in pstack's README is `/setup-pstack` (repo). It is also the one pstack skill that the model may start by itself.
+- **Cost.** A new user meets the model questions first.
+- **Tested.** Codex reports `pstack:setup-pstack` as the onboarding skill (ran). Nobody has run the setup step in the desktop app. None of the 64 manifests in OpenAI's curated repository names an onboarding skill, so there is no example to compare with (docs).
 
 ## Options not taken
 
-This is everything considered so far for a Codex-native pstack. Each option says what it adds, what it costs, and how far anyone tested it.
+This is everything else considered so far for a Codex-native pstack. Each option says what it adds, what it costs, and how far anyone tested it.
 
 | Option | Adds | State |
 | --- | --- | --- |
-| [Native marketplace file](#native-marketplace-file) | A category, a policy, and a title in the Plugins Directory. | Tested in a scratch copy. |
-| [Presentation metadata](#presentation-metadata) | A logo, descriptions, a website, and default prompts. | Tested in a scratch copy. |
-| [Onboarding skill](#onboarding-skill) | `setup-pstack` as the setup step after install. | Tested in a scratch copy. |
+| [Default prompts](#default-prompts) | Starter prompts on the plugin's page. | Left out. A prompt in plain words starts no pstack workflow. |
+| [The rest of the plugin card](#the-rest-of-the-plugin-card) | Capability labels, a brand color, a composer icon, screenshots. | Left out. No asset, or no stated meaning. |
+| [A Codex-only policy](#a-codex-only-policy) | pstack hidden outside Codex. | Not taken. |
 | [Custom agents](#custom-agents) | `poteto-agent` and `comment-sicko` as real subagent types. | The mechanism ran. No files written. |
 | [A hook that loads the adapter](#a-hook-that-loads-the-adapter) | The adapter in every session, not only through poteto-mode. | Untested. |
 | [A pointer line in every skill](#a-pointer-line-in-every-skill) | The same, by a generated copy of the skills. | Untested. |
@@ -74,89 +147,31 @@ This is everything considered so far for a Codex-native pstack. Each option says
 | [Effort for default roles](#effort-for-default-roles) | A cheaper default. | A judgment call. |
 | [Wider distribution](#wider-distribution) | The public directory, a workspace, other marketplaces. | Not ours, or unknown. |
 
-### Native marketplace file
+### Default prompts
 
-Codex looks for `.agents/plugins/marketplace.json` before the Claude file (source). OpenAI's guide lists it as the main path and asks each entry for a policy and a category (docs).
+`interface.defaultPrompt` holds up to three starter prompts, each capped at 128 characters (docs). All 64 manifests in OpenAI's curated repository set it (docs).
 
-```json
-{
-	"name": "pstack",
-	"interface": {
-		"displayName": "pstack"
-	},
-	"plugins": [
-		{
-			"name": "pstack",
-			"source": {
-				"source": "local",
-				"path": "./"
-			},
-			"policy": {
-				"installation": "AVAILABLE",
-				"authentication": "ON_INSTALL"
-			},
-			"category": "Developer Tools"
-		}
-	]
-}
-```
+- **Adds.** One click from the plugin's page to a first task.
+- **Costs.** 59 of the 60 skills are explicit-only, so a prompt in plain words starts none of them. The model sees only `pstack:setup-pstack`, and onboarding already covers that skill. A useful prompt would have to carry a mention, such as `$pstack:poteto-mode`. The terminal UI turns a typed `$name` into a mention itself (source). Nobody could check whether the desktop app does the same for a starter prompt.
+- **Tested.** `codex debug prompt-input` with `$pstack:how` in the prompt text added no skill to the model's input (ran). That command does not pass through the composer. One curated plugin starts each of its prompts with its own mention, `@Zotero`, and no curated prompt names a skill with `$` (docs).
 
-- **Adds.** A marketplace title, and a category from OpenAI's own list. OpenAI's curated marketplace files 27 of its 65 plugins under `Developer Tools` (docs). The policy equals the default that Codex applies today.
-- **Costs.** A second marketplace file, whose `name` must stay `pstack`. A top-level `.agents/` folder. Codex then stops reading the Claude file, so a mistake in the new file breaks an install that works today.
-- **Tested.** Codex read this file, listed the plugin with the policy, and installed it from `./` (ran).
+### The rest of the plugin card
 
-### Presentation metadata
+| Field | Why it is left out |
+| --- | --- |
+| `capabilities` | Free text. OpenAI's plugins use `Interactive`, `Read`, and `Write`, and nothing that was opened says what each one means. |
+| `brandColor` | pstack has no brand color. |
+| `composerIcon` | The repository has no small icon. 21 of OpenAI's curated plugins reuse their logo (docs). pstack's logo is a detailed drawing, made for a larger size. |
+| `screenshots` | None exist. |
+| `privacyPolicyURL`, `termsOfServiceURL` | pstack runs no service. |
 
-Codex shows a plugin with the name, description, and author from the root manifest, the category `development` from the Claude marketplace entry, and no logo (ran). OpenAI-only fields fix that. They can live in one of two places:
+### A Codex-only policy
 
-| Place | For it | Against it |
-| --- | --- | --- |
-| `extensions.com.openai` in the root `plugin.json` | OpenAI's guide names it as the home for these fields. | The root manifest is Cursor's file, so every sync merges around the block. Claude Code's and Grok Build's validators passed with the block in place (ran). Antigravity is untested. |
-| `.codex-plugin/plugin.json` | The mirror owns the file, so no sync touches it. Every plugin folder in OpenAI's curated repository still uses this file as its manifest (docs). | OpenAI's guide calls it a compatibility fallback. |
+`policy.products` limits a marketplace entry to named products (source). OpenAI's curated marketplace sets `["CODEX"]` on 15 of its 65 entries. One of them is `superpowers`, a skills-only workflow plugin like pstack (docs).
 
-Codex does not merge the two. When the inline block exists, Codex ignores the file (ran). From the file, Codex takes the `interface`, the apps, and the onboarding skill, and nothing else (source).
-
-```json
-{
-	"name": "pstack",
-	"interface": {
-		"displayName": "pstack",
-		"shortDescription": "Rigorous agent workflows for less, higher quality code",
-		"longDescription": "if you want to go fast, go deep first. pstack helps you write less, but higher quality code. rigorous agent workflows you can parallelize with confidence.",
-		"developerName": "Lauren Tan",
-		"category": "Developer Tools",
-		"capabilities": ["Read", "Write"],
-		"websiteURL": "https://github.com/netbrah/pstack",
-		"defaultPrompt": [
-			"$pstack:poteto-mode fix the failing test and prove the fix",
-			"$pstack:how does this module work?"
-		],
-		"logo": "./assets/logo.png"
-	}
-}
-```
-
-- **Adds.** A display name, two descriptions, the developer, a category, a website, default prompts, and the logo that the repository already has.
-- **Costs.** One more copy of the description. The prompts and the capabilities above are placeholders. `capabilities` is free text, and OpenAI's own plugins use `Interactive`, `Read`, and `Write`. Nobody checked whether a default prompt can hold `$pstack:<name>`.
-- **Tested.** With this file at `.codex-plugin/plugin.json`, Codex returned every field, and resolved the logo path (ran).
-
-### Onboarding skill
-
-OpenAI's guide lets a plugin name one skill that runs when the user starts setup after install (docs). `setup-pstack` fits.
-
-```json
-{
-	"extensions": {
-		"com.openai": {
-			"onboardingSkill": "./skills/setup-pstack/SKILL.md"
-		}
-	}
-}
-```
-
-- **Adds.** Setup after install runs `setup-pstack`, which picks the model for each role.
-- **Costs.** A new user meets the model questions first. Nothing else is known.
-- **Tested.** With this block in `.codex-plugin/plugin.json`, Codex reported `pstack:setup-pstack` as the onboarding skill. A top-level `onboardingSkill` in that file did nothing (ran). The same block works in the root `plugin.json` (ran).
+- **Adds.** pstack would show only in Codex, where its subagent and git steps make sense.
+- **Costs.** pstack would disappear from ChatGPT Work, where the marketplace can show today (docs). OpenAI's specification says to omit the field unless someone asks for product gating (docs).
+- **Tested.** No. Codex checks the field when it lists and installs a plugin (source).
 
 ### Custom agents
 
@@ -178,7 +193,7 @@ Today a skill reaches the adapter only through poteto-mode. A `SessionStart` hoo
 
 Cursor solves the same problem for Claude Code with a generated copy of pstack. Its script adds a line to each skill that uses Cursor names: read the adapter once per session. See [Cursor](./cursor.md).
 
-- **Adds.** Every skill points to its adapter, in every harness that gets a generated copy. A generated copy also moves the plugin out of the marketplace root, and Grok Build's marketplace accepted a plugin there (ran). See [Packaging](./packaging.md#one-entry-for-three-harnesses).
+- **Adds.** Every skill points to its adapter, in every harness that gets a generated copy. A generated copy also moves the plugin out of the marketplace root, and Grok Build's marketplace accepted a plugin there (ran). See [Packaging](./packaging.md#one-marketplace-file-for-each-harness).
 - **Costs.** A generator, a check that fails when the copy is stale, and a second tree of skills in the repository for each harness.
 - **Tested.** No.
 
@@ -222,6 +237,8 @@ With no settings file, the adapter keeps the level of each default slug. A subag
 
 - Does a live turn follow the adapter in both tool sets? It needs a signed-in Codex.
 - Does the ChatGPT desktop app show a marketplace that the CLI added? OpenAI's guide implies it.
+- Does the desktop app show the title, the category, and the logo as `plugin/read` returns them?
+- Does the setup step after install run `setup-pstack`, and does that read well as a first step?
 - Do pstack skills work in ChatGPT Work, where the tools can differ from Codex?
 - Which marketplace files does the workspace import accept?
 
@@ -229,8 +246,8 @@ With no settings file, the adapter keeps the level of each default slug. A subag
 
 | Source | Used for | Opened |
 | --- | --- | --- |
-| [openai/codex](https://github.com/openai/codex) | Tool schemas, manifest and marketplace discovery, skill metadata, sandbox paths. | Yes, at `17d448d` and `68a2a73`. |
-| [openai/plugins](https://github.com/openai/plugins) | OpenAI's curated marketplace and its plugins. | Yes, at `31d70cc`. |
+| [openai/codex](https://github.com/openai/codex) | Tool schemas, manifest and marketplace discovery, the metadata file, skill metadata, sandbox paths. | Yes, at `17d448d`, `68a2a73`, and `90404df`. |
+| [openai/plugins](https://github.com/openai/plugins) | OpenAI's curated marketplace and its plugins. Its `plugin-creator` skill holds a specification of both files, in `.agents/skills/plugin-creator/references/plugin-json-spec.md`. | Yes, at `31d70cc`. |
 | [Package your plugin](https://developers.openai.com/plugins/build/plugins) | Manifests, marketplaces, the OpenAI extension, onboarding, hooks. | A copy of the page, read on 2026-12-11. |
 | [Plugins](https://learn.chatgpt.com/docs/plugins) | Which surface loads plugins. | A copy of the page. |
 | [Build plugins](https://learn.chatgpt.com/docs/build-plugins) | The `@` mention in ChatGPT. | A copy of the page. |

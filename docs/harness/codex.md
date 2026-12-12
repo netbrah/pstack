@@ -4,7 +4,7 @@ pstack skills use Cursor names. In Codex, read this file once per session, then 
 
 Install pstack as a plugin or as standalone skills:
 
-- Plugin install. Run `codex plugin marketplace add netbrah/pstack`, then `codex plugin add pstack@pstack`. Codex reads the root `plugin.json` and `.claude-plugin/marketplace.json`, so pstack needs no Codex-only manifest. Codex loads the skills and ignores the `agents/` folder. Type a skill as `$pstack:<name>` in Codex. In ChatGPT Work, type `@` and pick the skill. The Codex IDE extension does not load plugins.
+- Plugin install. Run `codex plugin marketplace add netbrah/pstack`, then `codex plugin add pstack@pstack`. Codex loads the skills and ignores the `agents/` folder. Type a skill as `$pstack:<name>` in Codex. In ChatGPT Work, type `@` and pick the skill. The Codex IDE extension does not load plugins.
 - Standalone skill install. Run `npx skills add netbrah/pstack` to install skills into `.agents/skills/`, or into `~/.agents/skills/` with `-g`. Type a skill as `$<name>`. This install has no `docs/` folder, so it lacks this file. The Harness section of `skills/poteto-mode/SKILL.md` holds the short form.
 
 ## Tools
