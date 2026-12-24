@@ -86,6 +86,16 @@ To update, run `grok plugin update pstack`. A plugin install loads all 60 skills
 
 The [Grok Build adapter](./docs/harness/grok-build.md) maps pstack's Cursor names to Grok Build's tools, rules, workflows (Rhai and JS), models, and paths.
 
+In Hermes Agent, install pstack as a native Python SDK plugin (`plugin.yaml` + `__init__.py`):
+
+```bash
+hermes plugins install netbrah/pstack --enable
+```
+
+To update, run `hermes plugins update pstack`. The native plugin registers the 15 progressive-disclosure skills plus `poteto-mode` as `pstack:<name>` (leaving the 44 explicit-only leaf skills on disk out of `<available_skills>`) and registers a cache-safe `pre_llm_call` (`turn.before_start`) hook that injects the work-gated poteto-mode notice once on new sessions and after compaction while skipping resumed sessions and delegated subagents. Opt out with `PSTACK_DISABLE_SESSION_HOOK=1`, `~/.agents/pstack-session-hook-off`, or `disable_session_hook: true` via `hermes plugins config pstack`.
+
+The [Hermes Agent adapter](./docs/harness/hermes.md) maps pstack's Cursor names to Hermes's tools, subagents, models, and paths.
+
 The [platform support blueprint](./docs/platforms/README.md) maps every provider, surface and packaging file that this mirror deals with, what was tested, and what is still open.
 
 ## Skills
