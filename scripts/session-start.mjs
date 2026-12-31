@@ -66,14 +66,55 @@ function parseHarnessArg(argv) {
   return null;
 }
 
-function isDisabled(env) {
-  const value = (env.PSTACK_DISABLE_SESSION_HOOK ?? "").trim().toLowerCase();
-  if (value === "1" || value === "true") {
+const ENABLE_ENV_VALUES = new Set(["0", "false"]);
+const DISABLE_ENV_VALUES = new Set(["1", "true"]);
+const MANAGED_BOT_ENV_KEYS = [
+  "OMB_DATA_DIR",
+  "OMB_DESKTOP_PARENT",
+  "OMB_ENGINE_TAG",
+  "OMB_APP_VERSION",
+  "OMB_BOT_ID",
+  "OMB_THREAD_ID",
+  "OMB_HARNESS_URL",
+];
+const MANAGED_BOT_PATH_ENV_KEYS = [
+  "ANTIGRAVITY_APP_DATA_DIR",
+  "CODEX_HOME",
+  "CLAUDE_CONFIG_DIR",
+  "HERMES_HOME",
+  "OMP_HOME",
+];
+const MANAGED_BOT_PATH_SEGMENT = /(?:^|\/)\.openmausbot(?:\/|$)/i;
+
+function isManagedBotRuntime(env, pluginRoot) {
+  if (MANAGED_BOT_ENV_KEYS.some((key) => Boolean((env[key] ?? "").trim()))) {
     return true;
   }
-  return fs.existsSync(
-    path.join(os.homedir(), ".agents", "pstack-session-hook-off"),
+  const candidates = [
+    pluginRoot,
+    ...MANAGED_BOT_PATH_ENV_KEYS.map((key) => env[key]),
+  ];
+  return candidates.some((candidate) =>
+    MANAGED_BOT_PATH_SEGMENT.test(String(candidate ?? "").replaceAll("\\", "/")),
   );
+}
+
+function isDisabled(env) {
+  const value = (env.PSTACK_DISABLE_SESSION_HOOK ?? "").trim().toLowerCase();
+  if (DISABLE_ENV_VALUES.has(value)) {
+    return true;
+  }
+  if (
+    fs.existsSync(
+      path.join(os.homedir(), ".agents", "pstack-session-hook-off"),
+    )
+  ) {
+    return true;
+  }
+  if (ENABLE_ENV_VALUES.has(value)) {
+    return false;
+  }
+  return isManagedBotRuntime(env, PLUGIN_ROOT);
 }
 
 async function readStdinJson() {

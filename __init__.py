@@ -25,6 +25,23 @@ from hermes_sdk.hooks import (
 _PLUGIN_ROOT = Path(__file__).resolve().parent
 _ALWAYS_REGISTER_SKILLS = frozenset({"poteto-mode"})
 _DISABLE_ENV_VALUES = frozenset({"1", "true"})
+_ENABLE_ENV_VALUES = frozenset({"0", "false"})
+_MANAGED_BOT_ENV_KEYS = (
+    "OMB_DATA_DIR",
+    "OMB_DESKTOP_PARENT",
+    "OMB_ENGINE_TAG",
+    "OMB_APP_VERSION",
+    "OMB_BOT_ID",
+    "OMB_THREAD_ID",
+    "OMB_HARNESS_URL",
+)
+_MANAGED_BOT_PATH_ENV_KEYS = (
+    "ANTIGRAVITY_APP_DATA_DIR",
+    "CODEX_HOME",
+    "CLAUDE_CONFIG_DIR",
+    "HERMES_HOME",
+    "OMP_HOME",
+)
 _MAX_TRACKED_SESSIONS = 256
 
 
@@ -115,17 +132,32 @@ def _discover_registered_skills(plugin_root: Path) -> list[tuple[str, str]]:
     return discovered
 
 
+def _is_managed_bot_runtime(plugin_root: Path = _PLUGIN_ROOT) -> bool:
+    if any(os.environ.get(key, "").strip() for key in _MANAGED_BOT_ENV_KEYS):
+        return True
+    candidates = [str(plugin_root), *(os.environ.get(key, "") for key in _MANAGED_BOT_PATH_ENV_KEYS)]
+    for candidate in candidates:
+        parts = [part.lower() for part in candidate.replace("\\", "/").split("/") if part]
+        if ".openmausbot" in parts:
+            return True
+    return False
+
+
 def _is_hook_disabled(ctx: HookContext) -> bool:
-    """Honor plugin setting, PSTACK_DISABLE_SESSION_HOOK, and sentinel file."""
+    """Honor plugin setting, PSTACK_DISABLE_SESSION_HOOK, sentinel file, and managed bot runtimes."""
     if bool(ctx.services.settings.get("disable_session_hook", False)):
         return True
     env_val = os.environ.get("PSTACK_DISABLE_SESSION_HOOK", "").strip().lower()
     if env_val in _DISABLE_ENV_VALUES:
         return True
     try:
-        return (Path.home() / ".agents" / "pstack-session-hook-off").exists()
+        if (Path.home() / ".agents" / "pstack-session-hook-off").exists():
+            return True
     except OSError:
+        pass
+    if env_val in _ENABLE_ENV_VALUES:
         return False
+    return _is_managed_bot_runtime()
 
 
 def build_session_message(plugin_root: Path = _PLUGIN_ROOT) -> str:

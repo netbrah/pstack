@@ -1,6 +1,6 @@
 {
   "name": "pstack",
-  "version": "0.15.51+mirror.4",
+  "version": "0.15.51+mirror.6",
   "private": true,
   "omp": {
     "extensions": [

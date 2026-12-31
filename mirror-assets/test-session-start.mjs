@@ -255,6 +255,62 @@ test("sentinel file ~/.agents/pstack-session-hook-off disables all harnesses", (
   }
 });
 
+test("managed OpenMausBot runtime env or paths auto-disable hook unless explicitly opted back in", () => {
+  for (const harness of ["antigravity", "claude", "codex"]) {
+    for (const env of [
+      { OMB_DATA_DIR: "/tmp/omb-data" },
+      { OMB_DESKTOP_PARENT: "1" },
+      { CODEX_HOME: "/tmp/user/.openmausbot/providers/codex/abc" },
+      { ANTIGRAVITY_APP_DATA_DIR: "/tmp/user/.openmausbot/providers/antigravity/abc/data" },
+    ]) {
+      const disabled = runHook({
+        args: ["--harness", harness],
+        stdin: JSON.stringify({ source: "startup" }),
+        env,
+      });
+      assert.deepEqual(disabled, {});
+
+      const forcedOn = runHook({
+        args: ["--harness", harness],
+        stdin: JSON.stringify({ source: "startup" }),
+        env: { ...env, PSTACK_DISABLE_SESSION_HOOK: "0" },
+      });
+      const text = extractMessage(harness, forcedOn);
+      assert.ok(text.includes("poteto-mode"));
+    }
+  }
+
+  const baseDir = fs.realpathSync(
+    fs.mkdtempSync(path.join(os.tmpdir(), "pstack-omb-root-")),
+  );
+  try {
+    const stagedScriptDir = path.join(
+      baseDir,
+      ".openmausbot",
+      "providers",
+      "antigravity",
+      "profile",
+      "config",
+      "plugins",
+      "pstack",
+      "scripts",
+    );
+    fs.mkdirSync(stagedScriptDir, { recursive: true });
+    const stagedScript = path.join(stagedScriptDir, "session-start.mjs");
+    fs.copyFileSync(SCRIPT, stagedScript);
+    fs.chmodSync(stagedScript, 0o755);
+
+    const disabled = runHook({
+      script: stagedScript,
+      args: ["--harness", "antigravity"],
+      stdin: JSON.stringify({ source: "startup" }),
+    });
+    assert.deepEqual(disabled, {});
+  } finally {
+    fs.rmSync(baseDir, { recursive: true, force: true });
+  }
+});
+
 test("empty, whitespace, malformed, and non-object stdin fail open to empty object", () => {
   for (const harness of ["antigravity", "claude", "codex"]) {
     for (const stdin of ["", "   \n", "{not-json", "[]", "null", "\"str\""]) {

@@ -64,6 +64,20 @@ def _turn_event(
     )
 
 
+def _clean_env(fake_home: str, extra: dict[str, str] | None = None) -> dict[str, str]:
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith("OMB_")
+        and k not in {"PSTACK_DISABLE_SESSION_HOOK", "ANTIGRAVITY_APP_DATA_DIR", "CODEX_HOME", "CLAUDE_CONFIG_DIR", "HERMES_HOME", "OMP_HOME"}
+    }
+    env["HOME"] = fake_home
+    env["PSTACK_DISABLE_SESSION_HOOK"] = ""
+    if extra:
+        env.update(extra)
+    return env
+
+
 class TestPstackHermesPlugin(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -78,7 +92,7 @@ class TestPstackHermesPlugin(unittest.TestCase):
 
     def test_first_turn_injects_once_and_skips_second_turn(self) -> None:
         with tempfile.TemporaryDirectory() as fake_home:
-            with mock.patch.dict(os.environ, {"HOME": fake_home, "PSTACK_DISABLE_SESSION_HOOK": ""}, clear=False):
+            with mock.patch.dict(os.environ, _clean_env(fake_home), clear=True):
                 with TestHost(self.mod.plugin, services=FakeServices()) as host:
                     first = host.fire_hook(turn.before_start, _turn_event(session_id="sess-1", is_first_turn=True))
                     self.assertEqual(len(first), 1)
@@ -101,7 +115,7 @@ class TestPstackHermesPlugin(unittest.TestCase):
 
     def test_skips_resumed_session_and_subagent(self) -> None:
         with tempfile.TemporaryDirectory() as fake_home:
-            with mock.patch.dict(os.environ, {"HOME": fake_home, "PSTACK_DISABLE_SESSION_HOOK": ""}, clear=False):
+            with mock.patch.dict(os.environ, _clean_env(fake_home), clear=True):
                 with TestHost(self.mod.plugin, services=FakeServices()) as host:
                     resumed = host.fire_hook(
                         turn.before_start,
@@ -125,7 +139,7 @@ class TestPstackHermesPlugin(unittest.TestCase):
 
     def test_reinjects_once_after_compaction_and_resets_cleanly(self) -> None:
         with tempfile.TemporaryDirectory() as fake_home:
-            with mock.patch.dict(os.environ, {"HOME": fake_home, "PSTACK_DISABLE_SESSION_HOOK": ""}, clear=False):
+            with mock.patch.dict(os.environ, _clean_env(fake_home), clear=True):
                 with TestHost(self.mod.plugin, services=FakeServices()) as host:
                     first = host.fire_hook(turn.before_start, _turn_event(session_id="sess-c1", is_first_turn=True))
                     self.assertIsInstance(first[0], dict)
@@ -163,24 +177,37 @@ class TestPstackHermesPlugin(unittest.TestCase):
         with tempfile.TemporaryDirectory() as fake_home:
             ev = _turn_event(session_id="sess-opt", is_first_turn=True)
             for val in ("1", "true", " TRUE "):
-                with mock.patch.dict(os.environ, {"HOME": fake_home, "PSTACK_DISABLE_SESSION_HOOK": val}, clear=False):
+                with mock.patch.dict(os.environ, _clean_env(fake_home, {"PSTACK_DISABLE_SESSION_HOOK": val}), clear=True):
                     with TestHost(self.mod.plugin, services=FakeServices()) as host:
                         self.assertEqual(host.fire_hook(turn.before_start, ev), [None])
 
             for val in ("0", "false", " FALSE "):
-                with mock.patch.dict(os.environ, {"HOME": fake_home, "PSTACK_DISABLE_SESSION_HOOK": val}, clear=False):
+                with mock.patch.dict(os.environ, _clean_env(fake_home, {"PSTACK_DISABLE_SESSION_HOOK": val}), clear=True):
                     with TestHost(self.mod.plugin, services=FakeServices()) as host:
                         res = host.fire_hook(turn.before_start, ev)
                         self.assertIsInstance(res[0], dict)
 
-            with mock.patch.dict(os.environ, {"HOME": fake_home, "PSTACK_DISABLE_SESSION_HOOK": ""}, clear=False):
+            with mock.patch.dict(os.environ, _clean_env(fake_home), clear=True):
                 with TestHost(self.mod.plugin, services=FakeServices(settings={"disable_session_hook": True})) as host:
                     self.assertEqual(host.fire_hook(turn.before_start, ev), [None])
+
+            with mock.patch.dict(os.environ, _clean_env(fake_home, {"OMB_DATA_DIR": "/tmp/.openmausbot"}), clear=True):
+                with TestHost(self.mod.plugin, services=FakeServices()) as host:
+                    self.assertEqual(host.fire_hook(turn.before_start, ev), [None])
+
+            with mock.patch.dict(
+                os.environ,
+                _clean_env(fake_home, {"OMB_DATA_DIR": "/tmp/.openmausbot", "PSTACK_DISABLE_SESSION_HOOK": "0"}),
+                clear=True,
+            ):
+                with TestHost(self.mod.plugin, services=FakeServices()) as host:
+                    res = host.fire_hook(turn.before_start, ev)
+                    self.assertIsInstance(res[0], dict)
 
             sentinel = Path(fake_home) / ".agents" / "pstack-session-hook-off"
             sentinel.parent.mkdir(parents=True, exist_ok=True)
             sentinel.write_text("", encoding="utf-8")
-            with mock.patch.dict(os.environ, {"HOME": fake_home, "PSTACK_DISABLE_SESSION_HOOK": ""}, clear=False):
+            with mock.patch.dict(os.environ, _clean_env(fake_home), clear=True):
                 with TestHost(self.mod.plugin, services=FakeServices()) as host:
                     self.assertEqual(host.fire_hook(turn.before_start, ev), [None])
 
